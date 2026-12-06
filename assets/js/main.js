@@ -97,6 +97,34 @@
     loops.forEach((v) => vio.observe(v));
   }
 
+  // Email: show and copy the address, since mailto does nothing on computers without a mail app
+  const copyText = async (text) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    const t = document.createElement("textarea");
+    t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+    document.body.appendChild(t); t.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+    t.remove(); return ok;
+  };
+  const copyBtn = document.querySelector(".copy-email");
+  const copyStatus = document.querySelector(".copy-status");
+  if (copyBtn && copyStatus) {
+    const address = copyBtn.dataset.copy;
+    let timer;
+    const announce = async (msg) => {
+      const ok = await copyText(address);
+      copyStatus.textContent = ok ? msg : `Copy failed. The address is ${address}`;
+      if (ok) copyBtn.textContent = "Copied";
+      clearTimeout(timer);
+      timer = setTimeout(() => { copyStatus.textContent = ""; copyBtn.textContent = "Copy"; }, 4000);
+    };
+    copyBtn.addEventListener("click", () => announce("Email address copied."));
+    // The Email Me button still opens the mail app where there is one, and copies the address either way
+    document.querySelectorAll('.cta-actions a[href^="mailto:"]').forEach((a) =>
+      a.addEventListener("click", () => announce("Email address copied, in case no mail app opened."))
+    );
+  }
+
   // Footer year
   document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
 })();
